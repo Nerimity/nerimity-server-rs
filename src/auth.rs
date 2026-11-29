@@ -4,14 +4,14 @@ use axum::http::HeaderMap;
 
 use crate::{
     AppState,
-    api_error::ApiError,
+    api_error::{self, ApiError},
     cache::user_cache_repo::{
         AccountCache, ApplicationCache, UserCache, get_user_cache_by_session_id, store_user_cache,
     },
     db::{
         suspension_repo,
         user_device_repo::{self},
-        user_repo,
+        user_repo::{self, Account, Application},
     },
     http_utils::client_info,
     jwt::decode_string_jwt,
@@ -71,6 +71,7 @@ pub async fn auth(opts: AuthOptions<'_>) -> Result<UserCache, ApiError> {
     match sus {
         Some(res) => {
             println!("{:?}", res);
+            return Err(ApiError::unauthorized("You are suspended."));
         }
         None => {}
     }
@@ -88,7 +89,7 @@ pub async fn auth(opts: AuthOptions<'_>) -> Result<UserCache, ApiError> {
         bot: user.bot,
         hex_color: user.hex_color,
         id: user.id,
-        ip: user.ip,
+        ip: None,
         shadow_banned: user.shadow_banned,
         application: user.application.map(|a| ApplicationCache { id: a.id }),
         account: user.account.map(|a| AccountCache {

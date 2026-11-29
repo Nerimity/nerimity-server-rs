@@ -21,14 +21,9 @@ pub async fn find_by_user_id(
         r#"
     SELECT to_jsonb(s) || jsonb_build_object(
         'suspendBy', (
-            SELECT jsonb_build_object(
-                'id', su.id,
-                'username', su.username,
-                'tag', su.tag,
-                'avatar', su.avatar
-            )
-            FROM users su
-            WHERE su.id = s."suspendedById"
+            SELECT su.data
+            FROM basic_public_users su
+            WHERE id = s."suspendedById"
         )
     ) AS "suspension!: Json<Suspension>"
     FROM suspensions s

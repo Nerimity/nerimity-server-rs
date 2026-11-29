@@ -3,12 +3,27 @@ use sqlx::{PgPool, types::Json};
 
 #[derive(Serialize, Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct UserProfile {
+    bio: Option<String>,
+}
+
+#[derive(Serialize, Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PublicUser {
     pub id: String,
     pub username: String,
     pub tag: String,
+
+    pub hex_color: Option<String>,
+    pub badges: u32,
+    pub bot: Option<bool>,
+
     pub avatar: Option<String>,
+    pub banner: Option<String>,
+
+    pub profile: Option<UserProfile>,
 }
+
 impl From<&User> for PublicUser {
     fn from(u: &User) -> Self {
         Self {
@@ -16,6 +31,11 @@ impl From<&User> for PublicUser {
             username: u.username.clone(),
             tag: u.tag.clone(),
             avatar: u.avatar.clone(),
+            badges: u.badges.clone(),
+            banner: u.banner.clone(),
+            bot: u.bot.clone(),
+            hex_color: u.hex_color.clone(),
+            profile: u.profile.clone(),
         }
     }
 }
@@ -33,8 +53,8 @@ pub struct User {
     pub bot: Option<bool>,
     pub account: Option<Account>,
     pub application: Option<Application>,
-    pub ip: Option<String>,
     pub shadow_banned: Option<bool>,
+    pub profile: Option<UserProfile>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
