@@ -14,8 +14,11 @@ pub fn client_info(headers: &HeaderMap, remote: SocketAddr) -> ClientInfo {
         .get("cf-connecting-ip")
         .or_else(|| headers.get("x-forwarded-for"))
         .and_then(|v| v.to_str().ok())
-        .map(|v| v.split(',').next().unwrap_or(v).trim().to_string())
-        .unwrap_or_else(|| remote.ip().to_string());
+        .map(|v| v.split(',').next().unwrap_or(v).trim())
+        .and_then(|v| v.parse::<std::net::IpAddr>().ok())
+        .unwrap_or_else(|| remote.ip())
+        .to_canonical()
+        .to_string();
 
     let user_agent = headers.get("user-agent").and_then(|v| v.to_str().ok());
 

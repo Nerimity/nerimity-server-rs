@@ -102,7 +102,7 @@ async fn main() {
         .layer(middleware::map_response(json_errors))
         .with_state(state);
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:3001").await.unwrap();
+    let listener = tokio::net::TcpListener::bind("[::]:3001").await.unwrap();
     println!("http://localhost:3001");
     axum::serve(
         listener,
