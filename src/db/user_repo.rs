@@ -5,6 +5,11 @@ use sqlx::{PgPool, types::Json};
 #[serde(rename_all = "camelCase")]
 pub struct UserProfile {
     bio: Option<String>,
+
+    bg_color_one: Option<String>,
+    bg_color_two: Option<String>,
+    primary_color: Option<String>,
+    font: Option<u32>,
 }
 
 #[derive(Serialize, Debug, Clone, Deserialize)]

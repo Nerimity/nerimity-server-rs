@@ -54,7 +54,7 @@ pub async fn auth(opts: AuthOptions<'_>) -> Result<UserCache, ApiError> {
     if let (Some(headers), Some(addr)) = (opts.headers, opts.addr) {
         let info = client_info(&headers, *addr);
 
-        println!("{:?}", info);
+        println!("{:#?}", info);
     }
 
     println!("database checking...");
@@ -70,7 +70,7 @@ pub async fn auth(opts: AuthOptions<'_>) -> Result<UserCache, ApiError> {
 
     match sus {
         Some(res) => {
-            println!("{:?}", res);
+            println!("{:#?}", res);
             return Err(ApiError::unauthorized("You are suspended."));
         }
         None => {}
