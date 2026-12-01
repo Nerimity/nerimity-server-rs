@@ -4,6 +4,8 @@ use redis::{Script, aio::ConnectionManager};
 
 use serde::{Deserialize, Serialize};
 
+use crate::cache::cache_keys::{session_id_to_user_id_key, user_cache_key};
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UserCache {
@@ -39,16 +41,6 @@ pub enum CacheError {
     Redis(#[from] redis::RedisError),
     #[error("failed to parse cached value: {0}")]
     Parse(#[from] serde_json::Error),
-}
-
-const PREFIX: &str = "NERIMITY_";
-
-fn user_cache_key(user_id: &str) -> String {
-    format!("{PREFIX}USER:{user_id}")
-}
-
-fn session_id_to_user_id_key(session_id: &str) -> String {
-    format!("{PREFIX}SESSION_USER_ID:{session_id}")
 }
 
 const LUA_SESSION_FETCH: &str = r#"

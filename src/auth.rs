@@ -5,8 +5,12 @@ use axum::http::HeaderMap;
 use crate::{
     AppState,
     api_error::{self, ApiError},
-    cache::user_cache_repo::{
-        AccountCache, ApplicationCache, UserCache, get_user_cache_by_session_id, store_user_cache,
+    cache::{
+        ip_cache_repo::check_ip_allowed_from_cache,
+        user_cache_repo::{
+            AccountCache, ApplicationCache, UserCache, get_user_cache_by_session_id,
+            store_user_cache,
+        },
     },
     db::{
         suspension_repo,
@@ -51,11 +55,13 @@ pub async fn auth(opts: AuthOptions<'_>) -> Result<UserCache, ApiError> {
 
     // database
 
-    if let (Some(headers), Some(addr)) = (opts.headers, opts.addr) {
-        let info = client_info(&headers, *addr);
+    let info = if let (Some(headers), Some(addr)) = (opts.headers, opts.addr) {
+        Some(client_info(&headers, *addr))
+    } else {
+        None
+    };
 
-        println!("{:#?}", info);
-    }
+    println!("{:#?}", info);
 
     println!("database checking...");
 
@@ -64,16 +70,31 @@ pub async fn auth(opts: AuthOptions<'_>) -> Result<UserCache, ApiError> {
         .ok_or_else(|| invalid_token_err())?;
 
     // check suspended
-    let sus = suspension_repo::find_by_user_id(&opts.state.db, &user_device.user_id)
+    let suspension = suspension_repo::find_by_user_id(&opts.state.db, &user_device.user_id)
         .await
-        .unwrap();
+        .map_err(|_| ApiError::internal_server_error("db error"))?;
 
-    match sus {
+    match suspension {
         Some(res) => {
             println!("{:#?}", res);
             return Err(ApiError::unauthorized("You are suspended."));
         }
         None => {}
+    }
+
+    if let Some(info) = &info {
+        let is_ip_banned = check_ip_allowed_from_cache(&opts.state.redis, &info.ip)
+            .await
+            .map_err(|_| ApiError::internal_server_error("redis error"))?;
+        if is_ip_banned {
+            return Err(ApiError::unauthorized("You are IP banned."));
+
+            // TODO: THIS SHOULD BE added to the error too.
+            //             data: {
+            //     type: 'ip-ban',
+            //     expire: ipBanned.expireAt,
+            //   },
+        }
     }
 
     let user = user_repo::find_for_cache_by_id(&opts.state.db, &user_device.user_id)
@@ -89,7 +110,7 @@ pub async fn auth(opts: AuthOptions<'_>) -> Result<UserCache, ApiError> {
         bot: user.bot,
         hex_color: user.hex_color,
         id: user.id,
-        ip: None,
+        ip: info.map(|i| i.ip),
         shadow_banned: user.shadow_banned,
         application: user.application.map(|a| ApplicationCache { id: a.id }),
         account: user.account.map(|a| AccountCache {

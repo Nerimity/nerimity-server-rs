@@ -32,7 +32,7 @@ pub fn client_info(headers: &HeaderMap, remote: SocketAddr) -> ClientInfo {
 }
 
 #[derive(Debug)]
-enum DeviceType {
+pub enum DeviceType {
     Browser,
     Desktop,
     Mobile,
