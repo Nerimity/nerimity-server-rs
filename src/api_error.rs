@@ -6,6 +6,8 @@ use axum::{
 use redis::RedisError;
 use serde::Serialize;
 
+use crate::cache::user_cache_repo::CacheError;
+
 #[derive(Serialize)]
 struct ErrorBody {
     message: String,
@@ -53,6 +55,13 @@ impl From<RedisError> for ApiError {
     fn from(err: RedisError) -> Self {
         eprintln!("{}", err);
         Self::internal_server_error("redis error")
+    }
+}
+
+impl From<CacheError> for ApiError {
+    fn from(err: CacheError) -> Self {
+        eprintln!("{}", err);
+        Self::internal_server_error("redis cache error")
     }
 }
 

@@ -9,7 +9,7 @@ use crate::{
         ip_cache_repo::{add_ip_allowed_to_cache, check_ip_allowed_from_cache},
         user_cache_repo::{
             AccountCache, ApplicationCache, UserCache, get_user_cache_by_session_id,
-            store_user_cache,
+            store_user_cache, update_user_cache,
         },
     },
     db::{
@@ -55,10 +55,10 @@ pub async fn auth(opts: AuthOptions<'_>) -> Result<UserCache, ApiError> {
         .map_err(|_| ApiError::internal_server_error("redis error"))?;
 
     if let Some(user_cache) = user_cache {
-        if is_ip_allowed && info.ip == user_cache.ip {
-            return Ok(user_cache);
+        if is_ip_allowed && info.ip != user_cache.ip {
+            check_and_update_user_ip(opts.state, &info.ip, Some(&user_cache.id)).await?;
         }
-        check_and_update_user_ip(opts.state, &info.ip, &user_cache.id).await?;
+        return Ok(user_cache);
     }
 
     // database
@@ -102,7 +102,7 @@ pub async fn auth(opts: AuthOptions<'_>) -> Result<UserCache, ApiError> {
             email_confirmed: a.email_confirmed,
         }),
     };
-    check_and_update_user_ip(opts.state, &cache.ip, &cache.id).await?;
+    check_and_update_user_ip(opts.state, &cache.ip, None).await?;
 
     store_user_cache(&opts.state.redis, &cache, session_id.to_string())
         .await
@@ -128,7 +128,7 @@ pub async fn auth_from_headers(
 pub async fn check_and_update_user_ip(
     state: &AppState,
     ip: &str,
-    user_id: &str,
+    user_id: Option<&str>,
 ) -> Result<(), ApiError> {
     let is_ip_banned = banned_ip_repo::is_ip_banned(&state.db, &ip).await?;
 
@@ -142,7 +142,11 @@ pub async fn check_and_update_user_ip(
     }
 
     add_ip_allowed_to_cache(&state.redis, &ip).await?;
-    // await updateUserCache(userCache.id, { ip: ipAddress });
+
+    if let Some(user_id) = user_id {
+        // await updateUserCache(userCache.id, { ip: ipAddress });
+        update_user_cache(&state.redis, user_id, |cache| cache.ip = ip.to_string()).await?;
+    }
 
     Ok(())
 }

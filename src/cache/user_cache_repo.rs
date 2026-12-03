@@ -1,6 +1,6 @@
 use std::{error::Error, sync::LazyLock};
 
-use redis::{Script, aio::ConnectionManager};
+use redis::{AsyncCommands, ExistenceCheck, Script, SetExpiry, SetOptions, aio::ConnectionManager};
 
 use serde::{Deserialize, Serialize};
 
@@ -95,4 +95,42 @@ pub async fn store_user_cache(
         .query_async::<()>(&mut conn)
         .await?;
     Ok(())
+}
+
+pub async fn get_user_cache_by_user_id(
+    redis: &ConnectionManager,
+    user_id: &str,
+) -> Result<Option<UserCache>, CacheError> {
+    let mut conn = redis.clone();
+
+    let raw: Option<String> = conn.get(user_cache_key(user_id)).await?;
+
+    Ok(raw.map(|json| serde_json::from_str(&json)).transpose()?)
+}
+
+pub async fn update_user_cache(
+    redis: &ConnectionManager,
+    user_id: &str,
+    update: impl FnOnce(&mut UserCache),
+) -> Result<bool, CacheError> {
+    let Some(mut cache) = get_user_cache_by_user_id(redis, user_id).await? else {
+        return Ok(false);
+    };
+
+    update(&mut cache);
+
+    let mut conn = redis.clone();
+    let options = SetOptions::default()
+        .with_expiration(SetExpiry::KEEPTTL)
+        .conditional_set(ExistenceCheck::XX);
+
+    let result: Option<String> = conn
+        .set_options(
+            user_cache_key(user_id),
+            serde_json::to_string(&cache)?,
+            options,
+        )
+        .await?;
+
+    Ok(result.is_some())
 }
