@@ -17,8 +17,8 @@ use crate::{
         user_device_repo::{self},
         user_repo::{self},
     },
-    http_utils::client_info,
     jwt::decode_string_jwt,
+    utils::http::{DeviceType, client_info},
 };
 
 pub struct AuthOptions<'a> {
@@ -55,8 +55,15 @@ pub async fn auth(opts: AuthOptions<'_>) -> Result<UserCache, ApiError> {
         .map_err(|_| ApiError::internal_server_error("redis error"))?;
 
     if let Some(user_cache) = user_cache {
-        if is_ip_allowed && info.ip != user_cache.ip {
-            check_and_update_user_ip(opts.state, &info.ip, Some(&user_cache.id)).await?;
+        if !is_ip_allowed && info.ip != user_cache.ip {
+            check_and_update_user_ip(
+                opts.state,
+                &info.ip,
+                &user_cache.id,
+                session_id,
+                info.device_type,
+            )
+            .await?;
         }
         return Ok(user_cache);
     }
@@ -102,7 +109,14 @@ pub async fn auth(opts: AuthOptions<'_>) -> Result<UserCache, ApiError> {
             email_confirmed: a.email_confirmed,
         }),
     };
-    check_and_update_user_ip(opts.state, &cache.ip, None).await?;
+    check_and_update_user_ip(
+        opts.state,
+        &cache.ip,
+        &cache.id,
+        session_id,
+        info.device_type,
+    )
+    .await?;
 
     store_user_cache(&opts.state.redis, &cache, session_id.to_string())
         .await
@@ -128,9 +142,12 @@ pub async fn auth_from_headers(
 pub async fn check_and_update_user_ip(
     state: &AppState,
     ip: &str,
-    user_id: Option<&str>,
+    user_id: &str,
+    session_id: &str,
+    device_type: DeviceType,
 ) -> Result<(), ApiError> {
     let is_ip_banned = banned_ip_repo::is_ip_banned(&state.db, &ip).await?;
+    user_device_repo::upsert(&state.db, user_id, session_id, ip, device_type).await?;
 
     if is_ip_banned {
         // TODO: THIS SHOULD BE added to the error too.
@@ -138,15 +155,13 @@ pub async fn check_and_update_user_ip(
         //     type: 'ip-ban',
         //     expire: ipBanned.expireAt,
         //   }
+        print!("TODO: check_and_update_user_ip: implement missing data from json");
         return Err(ApiError::unauthorized("You are IP banned."));
     }
 
     add_ip_allowed_to_cache(&state.redis, &ip).await?;
 
-    if let Some(user_id) = user_id {
-        // await updateUserCache(userCache.id, { ip: ipAddress });
-        update_user_cache(&state.redis, user_id, |cache| cache.ip = ip.to_string()).await?;
-    }
+    update_user_cache(&state.redis, user_id, |cache| cache.ip = ip.to_string()).await?;
 
     Ok(())
 }

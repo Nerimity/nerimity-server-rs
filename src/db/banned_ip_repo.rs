@@ -1,13 +1,4 @@
-use std::time::{SystemTime, UNIX_EPOCH};
-
-use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, types::chrono::Utc};
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct BannedIp {
-    pub expire_at: i64,
-}
 
 // finds and returns banned ip.
 // if expired. delete.

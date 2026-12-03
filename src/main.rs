@@ -2,16 +2,16 @@ mod api_error;
 mod auth;
 mod cache;
 mod db;
-mod http_utils;
 mod jwt;
 mod proto;
 mod routes;
 mod services;
+mod utils;
 
 use std::net::SocketAddr;
 
 use axum::{
-    Json, Router, ServiceExt,
+    Json, Router,
     body::to_bytes,
     http::{StatusCode, header},
     middleware,

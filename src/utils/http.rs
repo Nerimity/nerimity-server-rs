@@ -1,6 +1,7 @@
 use std::net::SocketAddr;
 
 use axum::http::HeaderMap;
+use serde::Serialize;
 
 #[derive(Debug)]
 pub struct ClientInfo {
@@ -31,14 +32,16 @@ pub fn client_info(headers: &HeaderMap, remote: SocketAddr) -> ClientInfo {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, sqlx::Type)]
+#[repr(i32)]
 pub enum DeviceType {
+    #[default]
     Browser,
     Desktop,
     Mobile,
 }
 
-pub fn user_agent_to_device_type(ua: Option<&str>) -> DeviceType {
+fn user_agent_to_device_type(ua: Option<&str>) -> DeviceType {
     let Some(ua) = ua else {
         return DeviceType::Browser;
     };
