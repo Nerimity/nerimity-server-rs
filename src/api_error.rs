@@ -3,6 +3,7 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use redis::RedisError;
 use serde::Serialize;
 
 #[derive(Serialize)]
@@ -46,6 +47,12 @@ impl From<sqlx::Error> for ApiError {
     fn from(err: sqlx::Error) -> Self {
         eprintln!("{}", err);
         Self::internal_server_error("Database error")
+    }
+}
+impl From<RedisError> for ApiError {
+    fn from(err: RedisError) -> Self {
+        eprintln!("{}", err);
+        Self::internal_server_error("redis error")
     }
 }
 

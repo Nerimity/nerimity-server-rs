@@ -19,7 +19,7 @@ pub struct UserCache {
     pub bot: Option<bool>,
     pub account: Option<AccountCache>,
     pub application: Option<ApplicationCache>,
-    pub ip: Option<String>,
+    pub ip: String,
     pub shadow_banned: Option<bool>,
 }
 

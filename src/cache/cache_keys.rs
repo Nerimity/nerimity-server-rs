@@ -7,6 +7,6 @@ pub fn session_id_to_user_id_key(session_id: &str) -> String {
     format!("{PREFIX}SESSION_USER_ID:{session_id}")
 }
 
-pub fn allowed_ip_set_key() -> String {
-    format!("{PREFIX}ALLOWED_IP")
+pub fn allowed_ip_string_key(ip: &str) -> String {
+    format!("{PREFIX}ALLOWED_IP:{}", ip)
 }

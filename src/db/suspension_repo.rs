@@ -55,8 +55,7 @@ pub async fn find_by_user_id(
         .as_millis() as i64;
 
     if expire_at <= now {
-        sqlx::query("DELETE FROM suspensions WHERE id = $1")
-            .bind(&suspension.id)
+        sqlx::query!("DELETE FROM suspensions WHERE id = $1", &suspension.id)
             .execute(pool)
             .await?;
 
