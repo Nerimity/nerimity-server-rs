@@ -9,8 +9,8 @@ use axum::{
 use serde::Deserialize;
 
 use crate::{
-    AppState, api_error::ApiError, auth::auth_from_headers, cache::user_cache_repo::UserCache,
-    services::message_service,
+    AppState, api_error::ApiError, auth::auth_from_headers, db::user_repo::PublicUser,
+    services::user_service,
 };
 
 #[derive(Deserialize)]
@@ -27,22 +27,25 @@ impl CreateMessageRequest {
     }
 }
 
-async fn create_message(
-    Path(_channel_id): Path<String>,
+async fn get_user(
+    Path(user_id): Path<String>,
     State(state): State<AppState>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     Json(body): Json<CreateMessageRequest>,
-) -> Result<Json<UserCache>, ApiError> {
+) -> Result<Json<PublicUser>, ApiError> {
     body.validate()?;
 
-    let res = auth_from_headers(&headers, &addr, &state).await?;
+    auth_from_headers(&headers, &addr, &state).await?;
 
-    // message_service::create_message(&state, channel_id.clone()).await?;
-    // Ok(channel_id)
-    Ok(Json(res))
+    let user = user_service::get_user(&state, user_id).await?;
+
+    match user {
+        Some(user) => Ok(Json(user)),
+        None => Err(ApiError::not_found("User not found.")),
+    }
 }
 
 pub fn router() -> Router<AppState> {
-    Router::new().route("/channels/{channel_id}/messages", post(create_message))
+    Router::new().route("/users/{user_id}", post(get_user))
 }

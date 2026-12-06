@@ -119,3 +119,21 @@ pub async fn find_for_cache_by_id(
 
     Ok(row.map(|Json(user)| user))
 }
+
+pub async fn find_public_user_by_id(
+    pool: &PgPool,
+    user_id: &str,
+) -> Result<Option<PublicUser>, sqlx::Error> {
+    let row = sqlx::query_scalar!(
+        r#"
+        SELECT data AS "data!: Json<PublicUser>"
+        FROM full_public_users
+        WHERE id = $1
+        "#,
+        user_id
+    )
+    .fetch_optional(pool)
+    .await?;
+
+    Ok(row.map(|Json(user)| user))
+}

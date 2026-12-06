@@ -97,7 +97,7 @@ async fn main() {
     };
 
     let app = Router::new()
-        .nest("/api", routes::message_routes::router())
+        .nest("/api", routes::user_routes::router())
         .fallback(not_found)
         .layer(middleware::map_response(json_errors))
         .with_state(state);
