@@ -63,6 +63,7 @@ async fn main() {
     dotenvy::dotenv().ok();
 
     let redis_url = std::env::var("REDIS_URL").expect("REDIS_URL must be set");
+    let port = std::env::var("PORT").expect("PORT must be set");
 
     println!("[Redis] Connecting...");
     let redis_client = redis::Client::open(redis_url).unwrap();
@@ -102,8 +103,10 @@ async fn main() {
         .layer(middleware::map_response(json_errors))
         .with_state(state);
 
-    let listener = tokio::net::TcpListener::bind("[::]:3001").await.unwrap();
-    println!("http://localhost:3001");
+    let listener = tokio::net::TcpListener::bind(format!("[::]:{}", port))
+        .await
+        .unwrap();
+    println!("http://localhost:{}", port);
     axum::serve(
         listener,
         app.into_make_service_with_connect_info::<SocketAddr>(),
