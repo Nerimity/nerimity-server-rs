@@ -4,7 +4,7 @@ use axum::{
     Json, Router,
     extract::{ConnectInfo, Path, State},
     http::HeaderMap,
-    routing::post,
+    routing::get,
 };
 use serde::Deserialize;
 
@@ -47,5 +47,5 @@ async fn get_user(
 }
 
 pub fn router() -> Router<AppState> {
-    Router::new().route("/users/{user_id}", post(get_user))
+    Router::new().route("/users/{user_id}", get(get_user))
 }
