@@ -3,6 +3,14 @@ use sqlx::{PgPool, types::Json};
 
 #[derive(Serialize, Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ServerClan {
+    tag: String,
+    icon: String,
+    server_id: String,
+}
+
+#[derive(Serialize, Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UserProfile {
     bio: Option<String>,
 
@@ -10,6 +18,7 @@ pub struct UserProfile {
     bg_color_two: Option<String>,
     primary_color: Option<String>,
     font: Option<u32>,
+    clan: Option<ServerClan>,
 }
 
 #[derive(Serialize, Debug, Clone, Deserialize)]
